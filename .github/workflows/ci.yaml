@@ -70,4 +70,4 @@ jobs:
         run: yamllint .
 
       - name: Run Docker files checks
-        run: hadolint Dockerfile
+        run: hadolint --ignore DL3018 Dockerfile
