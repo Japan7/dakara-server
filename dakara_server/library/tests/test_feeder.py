@@ -31,21 +31,12 @@ class SongFeederListViewTestCase(LibraryAPITestCase):
         self.assertEqual(len(response.data), 2)
 
         # Songs are not sorted
-        self.assertCountEqual(
-            response.data,
-            [
-                {
-                    "id": self.song1.pk,
-                    "filename": self.song1.filename,
-                    "directory": self.song1.directory,
-                },
-                {
-                    "id": self.song2.pk,
-                    "filename": self.song2.filename,
-                    "directory": self.song2.directory,
-                },
-            ],
-        )
+        songs = {
+            1: self.song1,
+            2: self.song2,
+        }
+        for song in response.data:
+            self.check_song_json(song, songs[song["id"]])
 
     def test_get_song_list_forbidden(self):
         """Test that normal user cannot have feeder song list."""
@@ -81,32 +72,57 @@ class WorkFeederListViewTestCase(LibraryAPITestCase):
         self.assertEqual(len(response.data), 3)
 
         # Songs are not sorted
-        self.assertCountEqual(
-            response.data,
-            [
-                {
-                    "id": self.work1.pk,
-                    "title": self.work1.title,
-                    "subtitle": "",
-                    "work_type": {"query_name": self.wt1.query_name},
-                },
-                {
-                    "id": self.work2.pk,
-                    "title": self.work2.title,
-                    "subtitle": "",
-                    "work_type": {"query_name": self.wt1.query_name},
-                },
-                {
-                    "id": self.work3.pk,
-                    "title": self.work3.title,
-                    "subtitle": "",
-                    "work_type": {"query_name": self.wt2.query_name},
-                },
-            ],
-        )
+        works = {
+            1: self.work1,
+            2: self.work2,
+            3: self.work3,
+        }
+        for work in response.data:
+            self.check_work_json(work, works[work["id"]])
 
     def test_get_work_list_forbidden(self):
         """Test that normal user cannot have feeder work list."""
+        # Login as simple user
+        self.authenticate(self.user)
+
+        # Attempte to get songs list
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class ArtistFeederListViewTestCase(LibraryAPITestCase):
+    url = reverse("library-artist-retrieve-list")
+
+    def setUp(self):
+        # create a user without any rights
+        self.user = self.create_user("TestUser")
+
+        # create a manager
+        self.manager = self.create_user("TestManager", library_level=UserModel.MANAGER)
+
+        # create test data
+        self.create_test_data()
+
+    def test_get_feeder_artist_list(self):
+        """Test to get feeder artist list for manager."""
+        # Login as manager
+        self.authenticate(self.manager)
+
+        # Get artists list
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 2)
+
+        # Songs are not sorted
+        artists = {
+            1: self.artist1,
+            2: self.artist2,
+        }
+        for artist in response.data:
+            self.check_artist_json(artist, artists[artist["id"]])
+
+    def test_get_artist_list_forbidden(self):
+        """Test that normal user cannot have feeder artist list."""
         # Login as simple user
         self.authenticate(self.user)
 

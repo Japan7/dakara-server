@@ -73,7 +73,7 @@ class SongRetrieveListView(ListAPIView):
 
     permission_classes = [IsAuthenticated, permissions.IsLibraryManager]
     queryset = models.Song.objects.all()
-    serializer_class = serializers.SongForFeederSerializer
+    serializer_class = serializers.SongSerializer
     pagination_class = None
 
 
@@ -91,6 +91,17 @@ class ArtistListView(QueryParsedListMixin, ListCreateAPIView):
         query_set = models.Artist.objects.all()
 
         return self.perform_query(query_set, query_artists).order_by(Lower("name"))
+
+
+class ArtistRetrieveListView(ListAPIView):
+    """List of all songs.
+
+    For the feeder."""
+
+    permission_classes = [IsAuthenticated, permissions.IsLibraryManager]
+    queryset = models.Artist.objects.all()
+    serializer_class = serializers.ArtistSerializer
+    pagination_class = None
 
 
 class ArtistPruneView(APIView):
@@ -154,7 +165,7 @@ class WorkRetrieveListView(ListAPIView):
 
     permission_classes = [IsAuthenticated, permissions.IsLibraryManager]
     queryset = models.Work.objects.all()
-    serializer_class = serializers.WorkForFeederSerializer
+    serializer_class = serializers.WorkSerializer
     pagination_class = None
 
 

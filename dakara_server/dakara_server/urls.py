@@ -118,6 +118,11 @@ urlpatterns = [
         name="library-artist-list",
     ),
     path(
+        "api/library/artists/retrieve/",
+        library_views.ArtistRetrieveListView.as_view(),
+        name="library-artist-retrieve-list",
+    ),
+    path(
         "api/library/artists/prune/",
         library_views.ArtistPruneView.as_view(),
         name="library-artist-prune",
