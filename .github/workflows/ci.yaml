@@ -7,6 +7,7 @@ on:
     branches:
       - master
       - develop
+      - jp7-stable
 
 jobs:
   unit-tests:
