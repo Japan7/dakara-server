@@ -9,6 +9,14 @@ on:
       - develop
       - jp7-stable
 
+env:
+  REGISTRY: ghcr.io
+  # dakara-server is already taken in japan7 org
+  IMAGE_NAME: japan7/dakara-server-japan7
+  # supported build archs
+  ARCHS: x86_64 aarch64
+  FRONTEND_VERSION: 1.10.0
+
 jobs:
   unit-tests:
     runs-on: ${{ matrix.os }}
@@ -72,3 +80,103 @@ jobs:
 
       - name: Run Docker files checks
         run: hadolint --ignore DL3018 Dockerfile
+
+  build:
+    runs-on: ${{ matrix.config.runner }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.id != github.repository_id }}
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - arch: x86_64
+            platform: linux/amd64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            platform: linux/arm64
+            runner: ubuntu-26.04-arm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Docker Metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha
+            type=ref,event=branch
+            type=ref,event=pr
+            type=ref,event=tag
+            type=schedule
+
+      - name: Build image
+        id: build-image
+        uses: redhat-actions/buildah-build@v3
+        with:
+          platforms: ${{ matrix.config.platform }}
+          image: ${{ env.IMAGE_NAME }}
+          tags: ${{ github.sha }}-${{ matrix.config.arch }}
+          labels: ${{ steps.meta.outputs.labels }}
+          containerfiles: Dockerfile
+          build-args: |
+            FRONT_VERSION=${{ env.FRONTEND_VERSION }}
+
+      - name: Push image
+        id: push-image
+        uses: redhat-actions/push-to-registry@v3
+        with:
+          image: ${{ steps.build-image.outputs.image }}
+          tags: ${{ steps.build-image.outputs.tags }}
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+  push_manifest:
+    needs:
+      - build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Podman login
+        uses: redhat-actions/podman-login@v2
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: create and push manifest for supported platforms
+        run: |
+          image_base_raw=${{ env.IMAGE_NAME }}
+          image_base=${image_base_raw@L}
+          image_base_sha=${image_base_raw@L}:${{ github.sha }}
+
+          podman manifest create ${image_base}
+
+          archs="${{ env.ARCHS }}"
+
+          for arch in ${archs}; do
+            podman pull ${{ env.REGISTRY }}/${image_base_sha}-${arch}
+            podman manifest add ${image_base} ${{ env.REGISTRY }}/${image_base_sha}-${arch}
+          done
+
+          podman manifest push ${image_base} ${{ env.REGISTRY }}/${image_base_sha}
+
+      - name: push branch manifest
+        run: |
+          image_base_raw=${{ env.IMAGE_NAME }}
+          image_base=${image_base_raw@L}
+          podman manifest push ${image_base} ${{ env.REGISTRY }}/${image_base}:${{ github.ref_name }}
