@@ -1,0 +1,18 @@
+# ignore all
+*
+
+# add project python files
+!dakara_server
+
+# add deployment files
+!deployment
+
+# add root files
+!/*.md
+!/dakara-client-web*.zip
+!/LICENCE
+!/requirements*.txt
+!/setup.cfg
+
+# ignore python cache
+**/__pycache__
