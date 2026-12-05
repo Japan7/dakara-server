@@ -450,10 +450,32 @@ class SongForPlayerSerializer(serializers.ModelSerializer):
 class SongForFeederSerializer(serializers.ModelSerializer):
     """Song serializer for the feeder."""
 
+    duration = SecondsDurationField()
+    artists = ArtistSerializer(many=True, required=False)
+    tags = SongTagForSongSerializer(many=True, required=False)
+    works = SongWorkLinkSerializer(many=True, source="songworklink_set", required=False)
+    has_instrumental = serializers.ReadOnlyField()
+
     class Meta:
         model = Song
-        fields = ("id", "filename", "directory")
-        read_only_fields = ("id", "filename", "directory")
+        fields = (
+            "id",
+            "title",
+            "filename",
+            "directory",
+            "duration",
+            "version",
+            "detail",
+            "detail_video",
+            "tags",
+            "artists",
+            "works",
+            "has_instrumental",
+            "instrumental_file",
+            "instrumental_track",
+            "date_created",
+            "date_updated",
+        )
 
 
 class SongForDigestSerializer(serializers.ModelSerializer):

@@ -73,7 +73,7 @@ class SongRetrieveListView(ListAPIView):
 
     permission_classes = [IsAuthenticated, permissions.IsLibraryManager]
     queryset = models.Song.objects.all()
-    serializer_class = serializers.SongSerializer
+    serializer_class = serializers.SongForFeederSerializer
     pagination_class = None
 
 
