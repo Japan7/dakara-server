@@ -21,7 +21,8 @@ RUN apk add --no-cache \
         "py3-pip" \
         "python3" \
         "sudo" \
-        "unzip"
+        "unzip" \
+        "libpq-dev"
 
 # install dependencies
 RUN --mount=source=requirements.txt,target=/requirements.txt \
